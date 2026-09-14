@@ -76,6 +76,7 @@ Senior TypeScript-розробник, що пише production-код із те�
 </constraints>
 <acceptance>
   <item>тести на hours=0, discountPercent 0 і 100, від'ємні суми в formatMoney</item>
+  <item>тест на округлення в estimateTotalCents (дробова знижка)</item>
   <item>тест: sum(splitInstallments(total, parts)) === total навіть коли не ділиться націло</item>
   <item>якщо тест ламає поточну реалізацію — вада виправлена, тест зелений</item>
   <item>npm test проходить без помилок</item>
@@ -149,7 +150,7 @@ Senior TypeScript-розробник, що пише production-код із те�
 > test
 > vitest run
 
- RUN  v5.0.0 C:/Users/Dell/Documents/Agentic Engineering/ws-2/2026-quitcode-02-prompt-engineering-security-hw/app
+ RUN  v5.0.0 <WORKSPACE>/app
 
  Test Files  1 passed (1)
       Tests  13 passed (13)

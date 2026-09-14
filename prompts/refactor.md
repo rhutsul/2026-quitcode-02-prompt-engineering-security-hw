@@ -19,6 +19,8 @@ Senior TypeScript-розробник, обережний з грошовою л�
 ## Контекст
 
 - Файл: `app/src/quote.ts`, функція `splitInstallments(totalCents, parts)`.
+- `totalCents` — завжди ціле число центів (див. README проєкту); контракт
+  функції не гарантує коректну поведінку для дробового `totalCents`.
 - Поточна реалізація ділить `totalCents / parts` і округлює кожен елемент
   окремо — сума може відрізнятись від `totalCents` на кілька центів.
 - Тести: `app/src/quote.test.ts` (+ будь-які тести, додані промптом `add-tests`).
@@ -35,8 +37,10 @@ Senior TypeScript-розробник, обережний з грошовою л�
 
 ## Acceptance criteria
 
-- [ ] Для будь-яких `totalCents` (включно з від'ємними) і `parts >= 1`:
-      сума елементів масиву точно дорівнює `totalCents`.
+- [ ] Для будь-яких **цілих** `totalCents` (включно з від'ємними) і
+      цілих `parts >= 1`: сума елементів масиву точно дорівнює `totalCents`.
+      Дробовий `totalCents` — поза контрактом функції (не покрито цим
+      акцептансом).
 - [ ] `splitInstallments(90000, 3)` як і раніше дає `[30000, 30000, 30000]`
       (без регресії на випадку, що ділиться націло).
 - [ ] Додано/оновлено тест на `splitInstallments(100, 3)` (або аналогічний
@@ -91,7 +95,7 @@ Senior TypeScript-розробник, обережний з грошовою л�
 > test
 > vitest run
 
- RUN  v5.0.0 C:/Users/Dell/Documents/Agentic Engineering/ws-2/2026-quitcode-02-prompt-engineering-security-hw/app
+ RUN  v5.0.0 <WORKSPACE>/app
 
  Test Files  1 passed (1)
       Tests  13 passed (13)

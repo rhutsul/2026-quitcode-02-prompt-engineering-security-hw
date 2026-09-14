@@ -8,7 +8,7 @@
 
 | Промпт | Що робить | Перевірено на |
 |---|---|---|
-| [`review-pr.md`](./review-pr.md) | Рев'ю дифу перед мержем (приклад-планка) | `app/src/quote.ts` (діф із Task A); також перевірено як slash-команда `/review-pr` (Task D) — реально знайшла 4 непокриті edge cases (`parts <= 0`, дробовий `parts`, `discountPercent` поза `0..100`, від'ємні `hours`/`rateCents`), усі 4 полагоджено й покрито тестами |
+| [`review-pr.md`](./review-pr.md) | Рев'ю дифу перед мержем (приклад-планка) | `app/src/quote.ts` (діф із Task A); також перевірено як slash-команда `/review-pr` (Task D) і CodeRabbit (Task A + C) — обидва рев'ю разом знайшли 8 непокритих edge cases (`parts <= 0`, дробовий `parts`/`totalCents`, `discountPercent` поза `0..100` в обидва боки, від'ємні `hours`/`rateCents`, `NaN`/`Infinity`, дробовий `rateCents`), усі полагоджено валідацією й покрито тестами (13 → 23) |
 | [`add-tests.md`](./add-tests.md) | Розширює тести й знаходить/лагодить вади (markdown + XML діалект) | `app/src/quote.ts` — знайдено й полагоджено ваду в `splitInstallments` |
 | [`debug.md`](./debug.md) | Діагностує конкретний баг без виправлення коду | `app/src/quote.ts`, `splitInstallments` — запущено ДО фіксу |
 | [`refactor.md`](./refactor.md) | Рефакторить `splitInstallments` без зміни API | `app/src/quote.ts` — запущено ПІСЛЯ `add-tests.md` |

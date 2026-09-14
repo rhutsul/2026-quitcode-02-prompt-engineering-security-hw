@@ -43,6 +43,21 @@ describe("estimateTotalCents", () => {
   it("кидає помилку на від'ємний rateCents", () => {
     expect(() => estimateTotalCents({ hours: 10, rateCents: -5000 })).toThrow(RangeError);
   });
+
+  it("кидає помилку на від'ємний discountPercent", () => {
+    expect(() => estimateTotalCents({ hours: 10, rateCents: 5000, discountPercent: -5 })).toThrow(
+      RangeError,
+    );
+  });
+
+  it("кидає помилку на NaN/Infinity у hours", () => {
+    expect(() => estimateTotalCents({ hours: NaN, rateCents: 5000 })).toThrow(RangeError);
+    expect(() => estimateTotalCents({ hours: Infinity, rateCents: 5000 })).toThrow(RangeError);
+  });
+
+  it("кидає помилку на дробовий rateCents (не ціле число центів)", () => {
+    expect(() => estimateTotalCents({ hours: 10, rateCents: 5000.5 })).toThrow(RangeError);
+  });
 });
 
 describe("splitInstallments", () => {
@@ -77,6 +92,10 @@ describe("splitInstallments", () => {
 
   it("кидає помилку на дробовий parts (замість втрати суми)", () => {
     expect(() => splitInstallments(100, 2.5)).toThrow(RangeError);
+  });
+
+  it("кидає помилку на дробовий totalCents (не ціле число центів)", () => {
+    expect(() => splitInstallments(100.5, 3)).toThrow(RangeError);
   });
 });
 

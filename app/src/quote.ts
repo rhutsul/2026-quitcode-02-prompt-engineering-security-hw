@@ -18,19 +18,21 @@ export interface QuoteInput {
 
 /**
  * Ціна проєкту в центах з урахуванням знижки.
- * Кидає `RangeError`, якщо `hours` або `rateCents` від'ємні, або
- * `discountPercent` поза документованим діапазоном `0..100` — рахунок не
- * повинен мовчки ставати від'ємним через некоректні вхідні дані.
+ * Кидає `RangeError`, якщо `hours` не є скінченним невід'ємним числом,
+ * `rateCents` не є невід'ємним цілим числом центів, або `discountPercent`
+ * поза документованим діапазоном `0..100` (включно з `NaN`/`Infinity` для
+ * всіх трьох) — рахунок не повинен мовчки ставати `NaN`, `Infinity` чи
+ * від'ємним через некоректні вхідні дані.
  */
 export function estimateTotalCents(input: QuoteInput): number {
   const { hours, rateCents, discountPercent = 0 } = input;
-  if (hours < 0) {
-    throw new RangeError(`hours must be >= 0, got ${hours}`);
+  if (!Number.isFinite(hours) || hours < 0) {
+    throw new RangeError(`hours must be a finite number >= 0, got ${hours}`);
   }
-  if (rateCents < 0) {
-    throw new RangeError(`rateCents must be >= 0, got ${rateCents}`);
+  if (!Number.isInteger(rateCents) || rateCents < 0) {
+    throw new RangeError(`rateCents must be a non-negative integer (cents), got ${rateCents}`);
   }
-  if (discountPercent < 0 || discountPercent > 100) {
+  if (!Number.isFinite(discountPercent) || discountPercent < 0 || discountPercent > 100) {
     throw new RangeError(`discountPercent must be within 0..100, got ${discountPercent}`);
   }
   const gross = hours * rateCents;
@@ -47,9 +49,15 @@ export function estimateTotalCents(input: QuoteInput): number {
  * +1 центу на перші `remainder` платежів — передбачувано, без випадковості.
  * Кидає `RangeError`, якщо `parts` не є додатним цілим числом — інакше
  * `Array.from({ length })` мовчки обрізає нецілу/від'ємну довжину до `0`
- * і повертає порожній масив, губимо всю суму без жодного сигналу.
+ * і повертає порожній масив, губимо всю суму без жодного сигналу. Так само
+ * кидає `RangeError`, якщо `totalCents` не є цілим числом центів — інакше
+ * інваріант "сума елементів === totalCents" порушується (дробові рештки не
+ * розподіляються без похибки).
  */
 export function splitInstallments(totalCents: number, parts: number): number[] {
+  if (!Number.isInteger(totalCents)) {
+    throw new RangeError(`totalCents must be an integer (cents), got ${totalCents}`);
+  }
   if (!Number.isInteger(parts) || parts <= 0) {
     throw new RangeError(`parts must be a positive integer, got ${parts}`);
   }
