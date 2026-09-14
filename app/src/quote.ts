@@ -36,9 +36,16 @@ export function estimateTotalCents(input: QuoteInput): number {
     throw new RangeError(`discountPercent must be within 0..100, got ${discountPercent}`);
   }
   const gross = hours * rateCents;
+  if (Math.abs(gross) > Number.MAX_SAFE_INTEGER) {
+    throw new RangeError(`hours * rateCents exceeds Number.MAX_SAFE_INTEGER, got ${gross}`);
+  }
   const discount = (gross * discountPercent) / 100;
   return Math.round(gross - discount);
 }
+
+/** Верхня межа `parts` для `splitInstallments` — захист від виділення
+ * величезного масиву при необмеженому вході. */
+const MAX_PARTS = 100_000;
 
 /**
  * Розбити суму на `parts` рівних платежів (у центах).
@@ -47,27 +54,36 @@ export function estimateTotalCents(input: QuoteInput): number {
  * `Math.floor(totalCents / parts)`, а залишок (завжди 0..parts-1 для
  * parts > 0, за визначенням цілочисельного ділення) розподіляється по
  * +1 центу на перші `remainder` платежів — передбачувано, без випадковості.
- * Кидає `RangeError`, якщо `parts` не є додатним цілим числом — інакше
- * `Array.from({ length })` мовчки обрізає нецілу/від'ємну довжину до `0`
- * і повертає порожній масив, губимо всю суму без жодного сигналу. Так само
- * кидає `RangeError`, якщо `totalCents` не є цілим числом центів — інакше
- * інваріант "сума елементів === totalCents" порушується (дробові рештки не
- * розподіляються без похибки).
+ * Кидає `RangeError`, якщо `parts` не є додатним цілим числом у межах
+ * `MAX_PARTS` — інакше `Array.from({ length })` мовчки обрізає нецілу/
+ * від'ємну довжину до `0` і повертає порожній масив (губимо всю суму без
+ * сигналу), а необмежено велике `parts` виділило б величезний масив.
+ * Так само кидає `RangeError`, якщо `totalCents` не є цілим числом центів —
+ * інакше інваріант "сума елементів === totalCents" порушується (дробові
+ * рештки не розподіляються без похибки).
  */
 export function splitInstallments(totalCents: number, parts: number): number[] {
   if (!Number.isInteger(totalCents)) {
     throw new RangeError(`totalCents must be an integer (cents), got ${totalCents}`);
   }
-  if (!Number.isInteger(parts) || parts <= 0) {
-    throw new RangeError(`parts must be a positive integer, got ${parts}`);
+  if (!Number.isInteger(parts) || parts <= 0 || parts > MAX_PARTS) {
+    throw new RangeError(`parts must be a positive integer <= ${MAX_PARTS}, got ${parts}`);
   }
   const base = Math.floor(totalCents / parts);
   const remainder = totalCents - base * parts;
   return Array.from({ length: parts }, (_, i) => (i < remainder ? base + 1 : base));
 }
 
-/** Форматування центів у рядок на кшталт "$1,234.50". */
+/**
+ * Форматування центів у рядок на кшталт "$1,234.50".
+ * Кидає `RangeError`, якщо `cents` не є цілим скінченним числом — інакше
+ * `NaN`/`Infinity`/дробові центи мовчки дають сміттєвий рядок
+ * (напр. `"$NaN.NaN"` чи `"$0.1.5"`) замість помилки.
+ */
 export function formatMoney(cents: number): string {
+  if (!Number.isInteger(cents)) {
+    throw new RangeError(`cents must be an integer, got ${cents}`);
+  }
   const sign = cents < 0 ? "-" : "";
   const abs = Math.abs(cents);
   const whole = Math.floor(abs / 100).toLocaleString("en-US");

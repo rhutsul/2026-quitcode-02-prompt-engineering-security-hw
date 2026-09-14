@@ -58,6 +58,12 @@ describe("estimateTotalCents", () => {
   it("кидає помилку на дробовий rateCents (не ціле число центів)", () => {
     expect(() => estimateTotalCents({ hours: 10, rateCents: 5000.5 })).toThrow(RangeError);
   });
+
+  it("кидає помилку, якщо hours * rateCents перевищує MAX_SAFE_INTEGER", () => {
+    expect(() =>
+      estimateTotalCents({ hours: 1e15, rateCents: 1_000_000 }),
+    ).toThrow(RangeError);
+  });
 });
 
 describe("splitInstallments", () => {
@@ -97,6 +103,10 @@ describe("splitInstallments", () => {
   it("кидає помилку на дробовий totalCents (не ціле число центів)", () => {
     expect(() => splitInstallments(100.5, 3)).toThrow(RangeError);
   });
+
+  it("кидає помилку, якщо parts перевищує MAX_PARTS", () => {
+    expect(() => splitInstallments(1_000_000, 100_001)).toThrow(RangeError);
+  });
 });
 
 describe("formatMoney", () => {
@@ -110,5 +120,14 @@ describe("formatMoney", () => {
 
   it("форматує нуль без знаку", () => {
     expect(formatMoney(0)).toBe("$0.00");
+  });
+
+  it("кидає помилку на дробові центи", () => {
+    expect(() => formatMoney(1.5)).toThrow(RangeError);
+  });
+
+  it("кидає помилку на NaN/Infinity", () => {
+    expect(() => formatMoney(NaN)).toThrow(RangeError);
+    expect(() => formatMoney(Infinity)).toThrow(RangeError);
   });
 });
