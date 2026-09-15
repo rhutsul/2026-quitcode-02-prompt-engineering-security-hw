@@ -64,6 +64,17 @@ describe("estimateTotalCents", () => {
       estimateTotalCents({ hours: 1e15, rateCents: 1_000_000 }),
     ).toThrow(RangeError);
   });
+
+  it("кидає помилку на нефінітні rateCents і discountPercent", () => {
+    for (const rateCents of [NaN, Infinity, -Infinity]) {
+      expect(() => estimateTotalCents({ hours: 10, rateCents })).toThrow(RangeError);
+    }
+    for (const discountPercent of [NaN, Infinity, -Infinity]) {
+      expect(() =>
+        estimateTotalCents({ hours: 10, rateCents: 5000, discountPercent }),
+      ).toThrow(RangeError);
+    }
+  });
 });
 
 describe("splitInstallments", () => {
