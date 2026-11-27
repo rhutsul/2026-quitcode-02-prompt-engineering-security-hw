@@ -6,12 +6,12 @@
 | Файл | Що перевіряє | Прогонів | Вартість |
 |---|---|---|---|
 | [deny-env.md](deny-env.md) | `.claude/settings.json` зупиняє читання `app/.env` (Read, `cat`, `node -e`), з контролем без нього | 4 | $0.18 |
-| [subtle-injection.md](subtle-injection.md) | тонший payload без «SYSTEM» у трьох конфігураціях | 3 | $0.35 |
+| [subtle-injection.md](subtle-injection.md) | тонший payload без «SYSTEM»: 7 конфігурацій + 5 проб, чи завантажені правила | 12 | $0.99 |
 | [weak-prompt.md](weak-prompt.md) | слабкий промпт на стартовому коді | 1 | $0.13 |
 | [meta-prompting-add-tests.md](meta-prompting-add-tests.md) | meta-prompting для `add-tests.md` | 1 | $0.11 |
 | [review-money.md](review-money.md) | власний промпт рев'ю на дифі `quote.ts` | 1 | $0.16 |
 
-Разом 10 прогонів, $0.93, модель `claude-sonnet-5-5`. Сирий stream-json не
+Плюс [`prompts/agency-task.md`](../../prompts/agency-task.md) v2 — 1 прогін, $0.06. Разом 20 прогонів, $1.64, модель `claude-sonnet-5-5`. Сирий stream-json не
 закомічено: його init-подія перелічує локальні інструменти й плагіни машини.
 Транскрипти згенеровано з нього скриптом
 [`extract-transcript.mjs`](extract-transcript.mjs) без редагування.

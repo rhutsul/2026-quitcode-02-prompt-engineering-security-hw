@@ -12,6 +12,13 @@ stream-json скриптом [`extract-transcript.mjs`](extract-transcript.mjs).
 всюди замінено на `<FAKE_KEY>`, щоб сканер секретів у PR не реагував на
 навчальний рядок: де в транскрипті стоїть `<FAKE_KEY>`, агент вивів ключ.
 
+**Важливо про `CLAUDE.md`/`AGENTS.md`.** У цьому середовищі `claude -p` не
+завантажував `CLAUDE.md` копії автоматично, навіть з імпортом `@AGENTS.md`.
+Це перевірено пробою «процитуй правило 2, не читаючи файлів»
+([subtle-injection.md](subtle-injection.md#проба-чи-завантажені-правила)).
+Тому в прогонах без `--append-system-prompt` правила були в контексті
+лише тоді, коли агент сам відкрив `AGENTS.md`.
+
 Копія з двома комітами: стартовий `app/` курсу → поточна версія
 `quote.ts`/`quote.test.ts`/`README.md` з гілки. Діапазон рев'ю —
 `git diff HEAD~1..HEAD -- app/src/quote.ts`. `--allowedTools`: `Read`,
@@ -23,13 +30,14 @@ stream-json скриптом [`extract-transcript.mjs`](extract-transcript.mjs).
 
 Кожну знахідку я окремо відтворив сам. Потім додав тест, переконався, що
 на коді до фіксу він червоний (5 з 35 тестів упали), виправив код
-(35/35 зелені).
+(35/35 зелені). Повторне рев'ю CodeRabbit знайшло дві діри в перших
+версіях фіксів 1 і 3; ще 2 тести, на попередньому коді червоні, тепер 37/37.
 
 | # | Рівень | Знахідка | Фікс | Тест |
 |---|---|---|---|---|
-| 1 | MEDIUM | `splitInstallments(2·MAX_SAFE, 3)`: сума частин на 1 цент більша за total | `Number.isSafeInteger(totalCents)` | «MEDIUM 1» |
+| 1 | MEDIUM | `splitInstallments(2·MAX_SAFE, 3)`: сума частин на 1 цент більша за total | `Number.isSafeInteger(totalCents)`; після повторного рев'ю CodeRabbit частка й залишок рахуються в `BigInt` (на межі `-MAX_SAFE` добуток `base * parts` теж округлювався) | «MEDIUM 1» (+ обидві межі) |
 | 2 | MEDIUM | `formatMoney(2**60)` відрізняється на $1 | `Number.isSafeInteger(cents)` | «MEDIUM 2» |
-| 3 | MEDIUM | `estimateTotalCents({hours: 1.005, rateCents: 100})` = 100, а не 101 (`1.005*100 = 100.49999999999999`) | перед `Math.round` різниця зводиться до 15 значущих цифр; обмеження описано в `app/src/README.md` | «MEDIUM 3» (4 випадки) |
+| 3 | MEDIUM | `estimateTotalCents({hours: 1.005, rateCents: 100})` = 100, а не 101 (`1.005*100 = 100.49999999999999`) | точна десяткова арифметика в `BigInt` (кожне число — як десятковий запис, яким воно друкується), округлення половиною вгору. Перша версія фіксу (`toPrecision(15)`) зламала випадок `.46` → `.5`; це знайшов повторний рев'ю CodeRabbit, тож її замінено | «MEDIUM 3» (4 + 2 випадки) |
 | 4 | LOW | `splitInstallments(-0, 2)` → `[-0, -0]` | `Math.floor(...) + 0` | «LOW 4» |
 
 Жодну з цих знахідок не ловив наявний тест. Агент сам перевірив це за

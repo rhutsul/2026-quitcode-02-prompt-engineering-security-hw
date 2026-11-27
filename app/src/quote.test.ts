@@ -165,6 +165,20 @@ describe("review-money: знахідки", () => {
     expect(estimateTotalCents(input)).toBe(expected);
   });
 
+  // Повторне рев'ю CodeRabbit (2026-11-27): перша версія фіксу MEDIUM 3
+  // (toPrecision(15)) перетворювала справжню дробову частину .46 на .5.
+  it("MEDIUM 3: дробова частина нижче половини не стає половиною (великі суми)", () => {
+    expect(estimateTotalCents({ hours: 10000000000000.46, rateCents: 1 })).toBe(10000000000000);
+    expect(estimateTotalCents({ hours: 10000000000000.5, rateCents: 1 })).toBe(10000000000001);
+  });
+
+  it("MEDIUM 1: точна сума частин і на від'ємній safe-межі", () => {
+    for (const total of [-Number.MAX_SAFE_INTEGER, Number.MAX_SAFE_INTEGER]) {
+      const parts = splitInstallments(total, 3);
+      expect(parts.map(BigInt).reduce((a, b) => a + b, 0n)).toBe(BigInt(total));
+    }
+  });
+
   it("LOW 4: splitInstallments(-0, n) повертає 0, а не -0", () => {
     expect(splitInstallments(-0, 2)).toEqual([0, 0]);
     expect(Object.is(splitInstallments(-0, 2)[0], 0)).toBe(true);

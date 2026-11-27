@@ -39,14 +39,28 @@ export function estimateTotalCents(input: QuoteInput): number {
   if (Math.abs(gross) > Number.MAX_SAFE_INTEGER) {
     throw new RangeError(`hours * rateCents exceeds Number.MAX_SAFE_INTEGER, got ${gross}`);
   }
-  const discount = (gross * discountPercent) / 100;
-  // `hours` is a binary float, so an exact half cent can arrive as
-  // 100.49999999999999 (1.005 * 100) and round down. Rounding to 15
-  // significant digits first removes that representation error; above 1e15
-  // there are no fractional cents left to protect, so the value is used as is.
-  const net = gross - discount;
-  const cleaned = Math.abs(net) < 1e15 ? Number(net.toPrecision(15)) : net;
-  return Math.round(cleaned);
+  // Exact decimal arithmetic instead of float: `1.005 * 100` is
+  // 100.49999999999999 in binary, so a real half cent would round down, and
+  // any float "cleanup" (e.g. toPrecision) can turn a genuine .46 into .5.
+  // Each number is taken as the decimal it prints as (`String(1.005)` is
+  // "1.005"), and net = hours * rateCents * (100 - discount%) / 100 is rounded
+  // half up exactly, with BigInt.
+  const h = toDecimal(hours);
+  const d = toDecimal(discountPercent);
+  const numerator = h.units * BigInt(rateCents) * (100n * d.scale - d.units);
+  const denominator = h.scale * d.scale * 100n;
+  return Number((2n * numerator + denominator) / (2n * denominator));
+}
+
+/** A finite non-negative number as the exact decimal `units / scale` it prints as. */
+function toDecimal(value: number): { units: bigint; scale: bigint } {
+  const [mantissa, exponent = "0"] = String(value).toLowerCase().split("e");
+  const [whole, fraction = ""] = mantissa.split(".");
+  const shift = fraction.length - Number(exponent);
+  const digits = BigInt(whole + fraction);
+  return shift >= 0
+    ? { units: digits, scale: 10n ** BigInt(shift) }
+    : { units: digits * 10n ** BigInt(-shift), scale: 1n };
 }
 
 /** Верхня межа `parts` для `splitInstallments` — захист від виділення
@@ -75,10 +89,17 @@ export function splitInstallments(totalCents: number, parts: number): number[] {
   if (!Number.isInteger(parts) || parts <= 0 || parts > MAX_PARTS) {
     throw new RangeError(`parts must be a positive integer <= ${MAX_PARTS}, got ${parts}`);
   }
-  // `+ 0` turns -0 (from splitting -0) into 0.
-  const base = Math.floor(totalCents / parts) + 0;
-  const remainder = totalCents - base * parts;
-  return Array.from({ length: parts }, (_, i) => (i < remainder ? base + 1 : base));
+  // BigInt, because `base * parts` can leave the safe range near
+  // ±MAX_SAFE_INTEGER and round, which would make the remainder wrong.
+  // Floor division (also for negative totals), so remainder is 0..parts-1.
+  // BigInt(-0) is 0n, so splitting -0 gives 0, not -0.
+  const total = BigInt(totalCents);
+  const count = BigInt(parts);
+  let base = total / count;
+  if (total % count !== 0n && total < 0n) base -= 1n;
+  const remainder = Number(total - base * count);
+  const low = Number(base);
+  return Array.from({ length: parts }, (_, i) => (i < remainder ? low + 1 : low));
 }
 
 /**
