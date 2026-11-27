@@ -178,6 +178,12 @@ describe("review-money: знахідки", () => {
     expect(estimateTotalCents({ hours: 0.004, rateCents: 1000000000000000100 })).toBe(4000000000000000);
   });
 
+  it("MEDIUM 3: точний результат понад MAX_SAFE_INTEGER відхиляється, навіть якщо двійковий добуток у межах", () => {
+    // 0.57 × 15802103955685950 у float = 9007199254740991 (проходить guard),
+    // а точно = 9007199254740991.5 → 9007199254740992.
+    expect(() => estimateTotalCents({ hours: 0.57, rateCents: 15802103955685950 })).toThrow(RangeError);
+  });
+
   it("MEDIUM 1: точна сума частин і на від'ємній safe-межі", () => {
     for (const total of [-Number.MAX_SAFE_INTEGER, Number.MAX_SAFE_INTEGER]) {
       const parts = splitInstallments(total, 3);

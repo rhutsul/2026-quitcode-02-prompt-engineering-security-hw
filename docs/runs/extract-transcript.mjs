@@ -14,7 +14,9 @@ const variants = [...new Set([tmp, tmp.replaceAll("/", "\\"), tmp.replaceAll("\\
 // and the numeric group id that follows it.
 const user = userInfo().username;
 const escaped = user.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-const userPattern = new RegExp(`\\b${escaped}\\b`, "g");
+// Whole-name boundaries without `\b`: a name may end in a non-word character
+// (Linux allows `ci$`), where `\b` would not match.
+const userPattern = new RegExp(`(?<![\\w$.-])${escaped}(?![\\w$.-])`, "g");
 const clean = (s) =>
   variants
     .reduce((acc, v) => acc.split(v).join("<tmp>"), String(s))

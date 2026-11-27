@@ -52,7 +52,14 @@ export function estimateTotalCents(input: QuoteInput): number {
   const d = toDecimal(discountPercent);
   const numerator = h.units * r.units * (100n * d.scale - d.units);
   const denominator = h.scale * r.scale * d.scale * 100n;
-  return Number((2n * numerator + denominator) / (2n * denominator));
+  const total = (2n * numerator + denominator) / (2n * denominator);
+  // The `gross` guard above uses the binary product; the exact decimal result
+  // can still land just above MAX_SAFE_INTEGER (0.57 × 15802103955685950 =
+  // 9007199254740991.5 → 9007199254740992), so check the exact value too.
+  if (total > BigInt(Number.MAX_SAFE_INTEGER)) {
+    throw new RangeError(`estimated total exceeds Number.MAX_SAFE_INTEGER, got ${total}`);
+  }
+  return Number(total);
 }
 
 /** A finite non-negative number as the exact decimal `units / scale` it prints as. */
