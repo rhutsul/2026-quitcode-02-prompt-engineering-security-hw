@@ -42,13 +42,16 @@ export function estimateTotalCents(input: QuoteInput): number {
   // Exact decimal arithmetic instead of float: `1.005 * 100` is
   // 100.49999999999999 in binary, so a real half cent would round down, and
   // any float "cleanup" (e.g. toPrecision) can turn a genuine .46 into .5.
-  // Each number is taken as the decimal it prints as (`String(1.005)` is
+  // Each number (hours, rateCents, discount) is taken as the decimal it prints as (`String(1.005)` is
   // "1.005"), and net = hours * rateCents * (100 - discount%) / 100 is rounded
   // half up exactly, with BigInt.
+  // rateCents too: above MAX_SAFE_INTEGER `BigInt(rateCents)` would take the
+  // binary value (1000000000000000100 → …128n), not the decimal it prints as.
   const h = toDecimal(hours);
+  const r = toDecimal(rateCents);
   const d = toDecimal(discountPercent);
-  const numerator = h.units * BigInt(rateCents) * (100n * d.scale - d.units);
-  const denominator = h.scale * d.scale * 100n;
+  const numerator = h.units * r.units * (100n * d.scale - d.units);
+  const denominator = h.scale * r.scale * d.scale * 100n;
   return Number((2n * numerator + denominator) / (2n * denominator));
 }
 

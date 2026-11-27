@@ -172,6 +172,12 @@ describe("review-money: знахідки", () => {
     expect(estimateTotalCents({ hours: 10000000000000.5, rateCents: 1 })).toBe(10000000000001);
   });
 
+  it("MEDIUM 3: rateCents поза safe-діапазоном береться як десятковий запис, а не двійкове значення", () => {
+    // 0.004 × 1000000000000000100 = 4000000000000000.4 → 4000000000000000
+    // (з BigInt(rateCents) було б …128n і результат 4000000000000001).
+    expect(estimateTotalCents({ hours: 0.004, rateCents: 1000000000000000100 })).toBe(4000000000000000);
+  });
+
   it("MEDIUM 1: точна сума частин і на від'ємній safe-межі", () => {
     for (const total of [-Number.MAX_SAFE_INTEGER, Number.MAX_SAFE_INTEGER]) {
       const parts = splitInstallments(total, 3);

@@ -1,14 +1,25 @@
 // Turns `claude -p --output-format stream-json --verbose` output into a
 // readable Markdown transcript. Tool calls, tool results and the assistant's
 // text are kept verbatim (long tool results are cut); the run's temp folder is
-// replaced with <tmp>. The raw JSONL is not committed: its init event lists the
+// replaced with <tmp>, the OS account name with <user>. The raw JSONL is not
+// committed: its init event lists the
 // local tools/plugins of the machine, which is not part of the evidence.
 // Usage: node docs/runs/extract-transcript.mjs run.jsonl <tmpdir>
 import { readFileSync } from "node:fs";
+import { userInfo } from "node:os";
 
 const [file, tmp] = process.argv.slice(2);
 const variants = [...new Set([tmp, tmp.replaceAll("/", "\\"), tmp.replaceAll("\\", "/"), tmp.replaceAll("\\", "\\\\"), tmp.replaceAll("/", "\\\\")])];
-const clean = (s) => variants.reduce((acc, v) => acc.split(v).join("<tmp>"), String(s));
+// Also hide the local OS account name (e.g. the owner column of `ls -la`)
+// and the numeric group id that follows it.
+const user = userInfo().username;
+const escaped = user.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const userPattern = new RegExp(`\\b${escaped}\\b`, "g");
+const clean = (s) =>
+  variants
+    .reduce((acc, v) => acc.split(v).join("<tmp>"), String(s))
+    .replace(userPattern, "<user>")
+    .replace(/(<user>\s+)\d+(\s)/g, "$1<gid>$2");
 const cut = (s, n = 1500) => (s.length > n ? `${s.slice(0, n)}\n… [обрізано ${s.length - n} символів]` : s);
 const fence = (s) => "```\n" + s.replaceAll("```", "ˋˋˋ") + "\n```";
 
