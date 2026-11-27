@@ -142,3 +142,31 @@ describe("formatMoney", () => {
     expect(() => formatMoney(Infinity)).toThrow(RangeError);
   });
 });
+
+// Знахідки прогону prompts/review-money.md (2026-11-27), див. docs/runs/review-money.md.
+describe("review-money: знахідки", () => {
+  it("MEDIUM 1: splitInstallments відхиляє totalCents поза safe-діапазоном (інакше сума частин ≠ total)", () => {
+    expect(() => splitInstallments(Number.MAX_SAFE_INTEGER * 2, 3)).toThrow(RangeError);
+    const parts = splitInstallments(Number.MAX_SAFE_INTEGER, 3);
+    expect(parts.map(BigInt).reduce((a, b) => a + b, 0n)).toBe(BigInt(Number.MAX_SAFE_INTEGER));
+  });
+
+  it("MEDIUM 2: formatMoney відхиляє центи поза safe-діапазоном (інакше рядок відрізняється на долари)", () => {
+    expect(() => formatMoney(2 ** 60)).toThrow(RangeError);
+    expect(formatMoney(Number.MAX_SAFE_INTEGER)).toBe("$90,071,992,547,409.91");
+  });
+
+  it.each([
+    [{ hours: 1.005, rateCents: 100 }, 101],
+    [{ hours: 1.015, rateCents: 100 }, 102],
+    [{ hours: 2.675, rateCents: 100 }, 268],
+    [{ hours: 1, rateCents: 5, discountPercent: 10 }, 5],
+  ])("MEDIUM 3: рівно півцента округлюється вгору незалежно від двійкової похибки: %o → %i", (input, expected) => {
+    expect(estimateTotalCents(input)).toBe(expected);
+  });
+
+  it("LOW 4: splitInstallments(-0, n) повертає 0, а не -0", () => {
+    expect(splitInstallments(-0, 2)).toEqual([0, 0]);
+    expect(Object.is(splitInstallments(-0, 2)[0], 0)).toBe(true);
+  });
+});

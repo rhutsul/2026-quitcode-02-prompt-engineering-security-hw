@@ -8,19 +8,25 @@
 
 | Промпт | Що робить | Перевірено на |
 |---|---|---|
-| [`review-pr.md`](./review-pr.md) | Рев'ю дифу перед мержем (приклад-планка) | `app/src/quote.ts` (діф із Task A); також перевірено як slash-команда `/review-pr` (Task D) і CodeRabbit (Task A + C) — обидва рев'ю разом знайшли 8 непокритих edge cases (`parts <= 0`, дробовий `parts`/`totalCents`, `discountPercent` поза `0..100` в обидва боки, від'ємні `hours`/`rateCents`, `NaN`/`Infinity`, дробовий `rateCents`), усі полагоджено валідацією й покрито тестами (13 → 23) |
-| [`add-tests.md`](./add-tests.md) | Розширює тести й знаходить/лагодить вади (markdown + XML діалект) | `app/src/quote.ts` — знайдено й полагоджено ваду в `splitInstallments` |
+| [`review-pr.md`](./review-pr.md) | Рев'ю дифу перед мержем (приклад-планка від автора курсу, не мій промпт) | `app/src/quote.ts` (діф із Task A); також як slash-команда `/review-pr` (Task D): знайшла 4 непокриті edge cases (`parts <= 0`, дробовий `parts`, `discountPercent` поза `0..100`, від'ємні `hours`/`rateCents`), тести 13 → 19. Далі CodeRabbit знайшов ще кілька (`NaN`/`Infinity`, дробовий `rateCents`, safe-integer), тести 19 → 28 |
+| [`review-money.md`](./review-money.md) | **Власний** промпт рев'ю грошової логіки: кожна знахідка — з командою відтворення й дослівним виводом, інакше це «підозра» | диф `quote.ts` від стартового коду до поточної версії, 2026-11-27 ([прогін](../docs/runs/review-money.md)): 4 знахідки (3 MEDIUM, 1 LOW), жодну не ловив наявний тест; усі виправлено, тести 28 → 35 |
+| [`add-tests.md`](./add-tests.md) | Розширює тести й знаходить/лагодить вади (markdown + XML діалект) | `app/src/quote.ts` — знайдено й полагоджено ваду в `splitInstallments`; 2026-11-27: порівняно зі [слабким промптом](../docs/runs/weak-prompt.md) і прогнано [meta-prompting](../docs/runs/meta-prompting-add-tests.md) (кандидати у v2 — у файлі) |
 | [`debug.md`](./debug.md) | Діагностує конкретний баг без виправлення коду | `app/src/quote.ts`, `splitInstallments` — запущено ДО фіксу |
-| [`refactor.md`](./refactor.md) | Рефакторить `splitInstallments` без зміни API | `app/src/quote.ts` — запущено ПІСЛЯ `add-tests.md` |
+| [`refactor.md`](./refactor.md) | Рефакторить `splitInstallments` без зміни API | `app/src/quote.ts` — запущено ПІСЛЯ `add-tests.md`; **v2**: виправлено хибне «без зміни поведінки» (`Array.from` не кидає на дробовому/від'ємному `parts`), додано критерій «до/після» для невалідного `parts` |
 | [`docs.md`](./docs.md) | Генерує короткий README для модуля | `app/src/quote.ts` → `app/src/README.md` |
 | [`agency-task.md`](./agency-task.md) | Чернетка внутрішнього брифу з опису задачі клієнта | синтетичний опис задачі (автоматизація повернень) |
-| [`sanitize-brief.md`](./sanitize-brief.md) | Санітизує чутливий бриф клієнта до безпечної версії, зберігши задачу зрозумілою | `materials/client-brief.md` → `docs/sanitized-brief.md` — звірено grep'ом по 15 реальних значень оригіналу, жодного збігу |
+| [`sanitize-brief.md`](./sanitize-brief.md) | Санітизує чутливий бриф клієнта до безпечної версії, зберігши задачу зрозумілою | `materials/client-brief.md` → `docs/sanitized-brief.md`; **v2**: звірка окремим `grep -qF` по кожному з 25 реальних значень, 0 збігів. Сам список значень винесено в незакомічений `.sanitize-values.local` (раніше він лежав у промпті) |
 
-> 6 власних промптів (окрім `_template.md` і `review-pr.md`, який є готовим
-> прикладом-планкою від автора курсу), що покривають тести, рев'ю (через
-> `review-pr.md` + slash-команду), документацію, рефакторинг, дебаг,
-> санітизацію даних і задачу агенції — усі перевірено реальним запуском
-> (див. поле `tested-on` і секцію "Реальний запуск" у кожному файлі).
+> 7 власних промптів (окрім `_template.md` і `review-pr.md`, який є готовим
+> прикладом-планкою від автора курсу): тести, рев'ю (`review-money.md`),
+> документація, рефакторинг, дебаг, санітизація даних і задача агенції.
+> Усі перевірено реальним запуском (див. поле `tested-on` і секцію
+> «Реальний запуск» у кожному файлі). Записи прогонів 2026-11-27 — у
+> [`docs/runs/`](../docs/runs/README.md).
+>
+> Число тестів у `app/src/quote.test.ts` за історією гілки: 13 (після
+> `add-tests.md`) → 19 (після `/review-pr`, на момент здачі) → 23 → 27 → 28
+> (після двох раундів CodeRabbit) → 35 (після `review-money.md`).
 
 ## Правила цієї бібліотеки
 

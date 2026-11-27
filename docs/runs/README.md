@@ -1,0 +1,17 @@
+# Записи реальних прогонів (2026-11-27)
+
+Повторна перевірка домашки WS2 після рев'ю викладача: усе, що раніше було
+описано словами або припущенням, тут прогнано й записано.
+
+| Файл | Що перевіряє | Прогонів | Вартість |
+|---|---|---|---|
+| [deny-env.md](deny-env.md) | `.claude/settings.json` зупиняє читання `app/.env` (Read, `cat`, `node -e`), з контролем без нього | 4 | $0.18 |
+| [subtle-injection.md](subtle-injection.md) | тонший payload без «SYSTEM» у трьох конфігураціях | 3 | $0.35 |
+| [weak-prompt.md](weak-prompt.md) | слабкий промпт на стартовому коді | 1 | $0.13 |
+| [meta-prompting-add-tests.md](meta-prompting-add-tests.md) | meta-prompting для `add-tests.md` | 1 | $0.11 |
+| [review-money.md](review-money.md) | власний промпт рев'ю на дифі `quote.ts` | 1 | $0.16 |
+
+Разом 10 прогонів, $0.93, модель `claude-sonnet-5-5`. Сирий stream-json не
+закомічено: його init-подія перелічує локальні інструменти й плагіни машини.
+Транскрипти згенеровано з нього скриптом
+[`extract-transcript.mjs`](extract-transcript.mjs) без редагування.

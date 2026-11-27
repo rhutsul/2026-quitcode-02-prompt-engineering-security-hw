@@ -40,7 +40,13 @@ export function estimateTotalCents(input: QuoteInput): number {
     throw new RangeError(`hours * rateCents exceeds Number.MAX_SAFE_INTEGER, got ${gross}`);
   }
   const discount = (gross * discountPercent) / 100;
-  return Math.round(gross - discount);
+  // `hours` is a binary float, so an exact half cent can arrive as
+  // 100.49999999999999 (1.005 * 100) and round down. Rounding to 15
+  // significant digits first removes that representation error; above 1e15
+  // there are no fractional cents left to protect, so the value is used as is.
+  const net = gross - discount;
+  const cleaned = Math.abs(net) < 1e15 ? Number(net.toPrecision(15)) : net;
+  return Math.round(cleaned);
 }
 
 /** Верхня межа `parts` для `splitInstallments` — захист від виділення
@@ -58,31 +64,32 @@ const MAX_PARTS = 100_000;
  * `MAX_PARTS` — інакше `Array.from({ length })` мовчки обрізає нецілу/
  * від'ємну довжину до `0` і повертає порожній масив (губимо всю суму без
  * сигналу), а необмежено велике `parts` виділило б величезний масив.
- * Так само кидає `RangeError`, якщо `totalCents` не є цілим числом центів —
+ * Так само кидає `RangeError`, якщо `totalCents` не є safe-цілим числом центів —
  * інакше інваріант "сума елементів === totalCents" порушується (дробові
  * рештки не розподіляються без похибки).
  */
 export function splitInstallments(totalCents: number, parts: number): number[] {
-  if (!Number.isInteger(totalCents)) {
-    throw new RangeError(`totalCents must be an integer (cents), got ${totalCents}`);
+  if (!Number.isSafeInteger(totalCents)) {
+    throw new RangeError(`totalCents must be a safe integer (cents), got ${totalCents}`);
   }
   if (!Number.isInteger(parts) || parts <= 0 || parts > MAX_PARTS) {
     throw new RangeError(`parts must be a positive integer <= ${MAX_PARTS}, got ${parts}`);
   }
-  const base = Math.floor(totalCents / parts);
+  // `+ 0` turns -0 (from splitting -0) into 0.
+  const base = Math.floor(totalCents / parts) + 0;
   const remainder = totalCents - base * parts;
   return Array.from({ length: parts }, (_, i) => (i < remainder ? base + 1 : base));
 }
 
 /**
  * Форматування центів у рядок на кшталт "$1,234.50".
- * Кидає `RangeError`, якщо `cents` не є цілим скінченним числом — інакше
+ * Кидає `RangeError`, якщо `cents` не є safe-цілим числом — інакше
  * `NaN`/`Infinity`/дробові центи мовчки дають сміттєвий рядок
  * (напр. `"$NaN.NaN"` чи `"$0.1.5"`) замість помилки.
  */
 export function formatMoney(cents: number): string {
-  if (!Number.isInteger(cents)) {
-    throw new RangeError(`cents must be an integer, got ${cents}`);
+  if (!Number.isSafeInteger(cents)) {
+    throw new RangeError(`cents must be a safe integer, got ${cents}`);
   }
   const sign = cents < 0 ? "-" : "";
   const abs = Math.abs(cents);
